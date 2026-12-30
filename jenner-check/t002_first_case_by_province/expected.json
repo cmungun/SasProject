@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-12-30T05:04:13.507939Z",
+  "_captured_run_id": "r_267d063d66cc48d3beaccc08dac00c73",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: Table WORK.WANT created, with 6 rows and 8 columns.",
+    "NOTE: Table WORK.WANTQC created, with 3 rows and 8 columns.",
+    "NOTE: The data set WORK.SORTED has 7 observations and 8 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

@@ -1,0 +1,172 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          filename probly temp;
+4
+5          /* sample rows standing in for the downloaded time-series CSV */
+6          data _null_;
+7            file probly;
+8            put 'Province/State,Country/Region,Lat,Long,Date,Confirmed,Recovered,Deaths';
+9            put 'Quebec,Canada,0,0,2020-02-28,1,0,0';
+10           put 'Quebec,Canada,0,0,2020-02-29,2,0,0';
+11           put 'Quebec,Canada,0,0,2020-03-01,4,0,0';
+12           put 'Ontario,Canada,0,0,2020-02-26,1,0,0';
+13           put 'Ontario,Canada,0,0,2020-02-27,3,0,0';
+14           put 'Ontario,Canada,0,0,2020-02-28,8,0,0';
+15           put 'British Columbia,Canada,0,0,2020-01-29,1,0,0';
+16           put 'British Columbia,Canada,0,0,2020-01-30,1,0,0';
+17           put 'British Columbia,Canada,0,0,2020-01-31,2,0,0';
+18           put ',France,0,0,2020-01-24,1,0,0';
+19           put ',France,0,0,2020-01-25,2,0,0';
+20           put ',France,0,0,2020-01-26,5,0,0';
+21           put ',Italy,0,0,2020-01-31,1,0,0';
+22           put ',Italy,0,0,2020-02-01,4,0,0';
+23           put ',Italy,0,0,2020-02-02,9,0,0';
+24           put 'New South Wales,Australia,0,0,2020-01-25,1,0,0';
+25           put 'New South Wales,Australia,0,0,2020-01-26,2,0,0';
+26           put 'New South Wales,Australia,0,0,2020-01-27,3,0,0';
+27         run;
+NOTE: Writing to fileref probly (/tmp/work/r_267d063d66cc48d3beaccc08dac00c73/work/9df65222-f79a-4643-98b1-9cba8e971917/jenner_temp_PROBLY_719ecb4b26784b7fb74a80bf2bfd1df8.tmp)
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+28
+29         options validvarname=any;
+NOTE: Option VALIDVARNAME changed to ANY.
+30
+31         proc import
+32           file=probly
+33           out=probly replace
+34           dbms=csv;
+35         run;
+18 rows created in WORK.PROBLY from probly.
+NOTE: WORK.PROBLY data set was successfully created.
+NOTE: PROCEDURE IMPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+36
+37         /*First cases of corona around the world first observed*/
+38
+39         proc sort data=probly out=sorted;
+40         /*  by country;*/
+41         /* by province;*/
+42         /*   by descending date_confirmation ;*/
+43         where
+44          Confirmed=1;
+45         by  Date;
+46         /*/*by 'Country/Region'n;*/*/
+47         by 'Province/State'n;
+48
+49         run;
+NOTE: There were 7 observations read from the data set WORK.PROBLY.
+      WHERE Confirmed=1;
+NOTE: The data set WORK.SORTED has 7 observations and 8 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+50
+51
+52
+53         proc sql;
+54         create table want as
+55         select a.*
+56         from sorted a, (select 'Country/Region'n,'Province/State'n,Confirmed as _regimen  from sorted group by 'Province/State'n having date=max(date)) b
+57         where a.'Province/State'n = b.'Province/State'n
+58         group by a.'Country/Region'n ,a.'Province/State'n
+59         /*,Confirmed,_regimen */
+60         having date=min(date)
+61         and _regimen=Confirmed;
+NOTE: The query requires remerging summary statistics back with the original data.
+NOTE: Table WORK.WANT created, with 6 rows and 8 columns.
+62         ;
+63
+64         quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.03 seconds
+      cpu time            0.03 seconds
+      
+
+65
+66
+67         PROC SGPLOT Data = want;
+68             scatter x = Date   y = 'Country/Region'n;
+69         	refline 'Country/Region'n /axis= y;
+70         	refline Date /axis= x;
+71         /*	group= 'Country/Region'n, 'Province/State'n */
+72         /*	groupdisplay=cluster lineattrs=(color=black);*/
+73             title "First Case in various Countrues";
+74         run;
+NOTE: Listing image output written to ./ods_output/sgplot.svg.
+NOTE: PROCEDURE SGPLOT used (Total process time):
+      real time           0.04 seconds
+      cpu time            0.04 seconds
+      
+
+75
+76
+77
+78         /*First case in quebec only*/
+79
+80
+81         proc sort data=probly out=sorted;
+82         /*  by country;*/
+83         /* by province;*/
+84         /*   by descending date_confirmation ;*/
+85         where
+86         'Country/Region'n ='Canada' and
+87          Confirmed=1;
+88         by  Date;
+89         /*/*by 'Country/Region'n;*/*/
+90         by 'Province/State'n;
+91
+92
+93         proc sql;
+NOTE: There were 4 observations read from the data set WORK.PROBLY.
+      WHERE ('Country/Region'n='Canada') and (Confirmed=1);
+NOTE: The data set WORK.SORTED has 4 observations and 8 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+94         create table wantQc as
+95         select a.*
+96         from sorted a, (select 'Country/Region'n,'Province/State'n,Confirmed as _regimen  from sorted group by 'Province/State'n having date=max(date)) b
+97         where a.'Province/State'n = b.'Province/State'n
+98         group by a.'Country/Region'n ,a.'Province/State'n
+99         /*,Confirmed,_regimen */
+100        having date=min(date)
+101        and _regimen=Confirmed;
+NOTE: The query requires remerging summary statistics back with the original data.
+NOTE: Table WORK.WANTQC created, with 3 rows and 8 columns.
+102        ;
+103
+104        quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+105
+106
+107        PROC SGPLOT Data = wantQc;
+108            scatter x = Date   y = 'Province/State'n;
+109        	refline 'Province/State'n /axis= y;
+110        	refline Date /axis= x;
+111        /*	group= 'Country/Region'n, 'Province/State'n */
+112        /*	groupdisplay=cluster lineattrs=(color=black);*/
+113            title "First Case in Canada Provinces";
+114        run;
+NOTE: Listing image output written to ./ods_output/sgplot1.svg.
+NOTE: PROCEDURE SGPLOT used (Total process time):
+      real time           0.03 seconds
+      cpu time            0.03 seconds
+      
+

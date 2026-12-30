@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-12-30T05:04:13.506983Z",
+  "_captured_run_id": "r_5c7bd57e8aff43469c16ceb0c2159316",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: WORK.PROBLY data set was successfully created.",
+    "NOTE: There were 10 observations read from the data set WORK.PROBLY.",
+    "NOTE: Listing image output written to ./ods_output/MyBoxplot1.gif.",
+    "NOTE: There were 10 observations read from the data set LIBRARYY.DATASET."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

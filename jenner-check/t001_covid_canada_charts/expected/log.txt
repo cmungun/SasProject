@@ -1,0 +1,249 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3
+4          libname libraryy "."; *golbal stat;
+NOTE: Libref LIBRARYY was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_5c7bd57e8aff43469c16ceb0c2159316
+5          filename probly temp;
+6
+7          /* sample rows standing in for the downloaded time-series CSV */
+8          data _null_;
+9            file probly;
+10           put 'Province/State,Country/Region,Lat,Long,Date,Confirmed,Recovered,Deaths';
+11           put 'Quebec,Canada,52.9,-73.5,2020-03-01,1,0,0';
+12           put 'Quebec,Canada,52.9,-73.5,2020-03-02,2,0,0';
+13           put 'Quebec,Canada,52.9,-73.5,2020-03-03,4,0,0';
+14           put 'Quebec,Canada,52.9,-73.5,2020-03-04,7,0,0';
+15           put 'Quebec,Canada,52.9,-73.5,2020-03-05,11,1,0';
+16           put 'Ontario,Canada,51.3,-85.3,2020-03-01,3,0,0';
+17           put 'Ontario,Canada,51.3,-85.3,2020-03-02,5,0,0';
+18           put 'Ontario,Canada,51.3,-85.3,2020-03-03,9,0,0';
+19           put 'Ontario,Canada,51.3,-85.3,2020-03-04,12,1,0';
+20           put 'Ontario,Canada,51.3,-85.3,2020-03-05,20,1,1';
+21           put ',France,46.2,2.2,2020-03-01,2,0,0';
+22           put ',France,46.2,2.2,2020-03-02,3,0,0';
+23         run;
+NOTE: Writing to fileref probly (/tmp/work/r_5c7bd57e8aff43469c16ceb0c2159316/work/4724985e-726c-40df-ae56-a08333915194/jenner_temp_PROBLY_8b5faebd408d4997a309b5df603b5a73.tmp)
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+24
+25         /* Tell SAS to allow "nonstandard" names */
+26         options validvarname=any;
+NOTE: Option VALIDVARNAME changed to ANY.
+27
+28         /* import to a SAS data set */
+29
+30         proc import
+31           file=probly
+32           out=probly replace
+33           dbms=csv;
+34         run;
+12 rows created in WORK.PROBLY from probly.
+NOTE: WORK.PROBLY data set was successfully created.
+NOTE: PROCEDURE IMPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+35
+36
+37         Data libraryy.dataset;
+38         Set probly
+39         (where=
+40         	(
+41         		'Country/Region'n = 'Canada'
+42
+43         	)
+44         );
+45         Run;
+
+NOTE: There were 10 observations read from the data set WORK.PROBLY.
+      WHERE 'Country/Region'n='Canada';
+NOTE: The data set LIBRARYY.DATASET has 10 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+46         Data libraryy.dataset;
+47         Set libraryy.dataset;
+48          Zero = 0;
+49           logConfirmed = log(Confirmed);
+50          run;
+
+NOTE: There were 10 observations read from the data set LIBRARYY.DATASET.
+NOTE: The data set LIBRARYY.DATASET has 10 observations and 10 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+51
+52
+53          Data QuebecConfirmed;
+54         Set libraryy.dataset(where=
+55         	(
+56         		'Country/Region'n = 'Canada'
+57         		and
+58         	('Province/State'n ='Q'
+59         		)
+60         	)
+61         	);
+62          Zero = 0;
+63          logConfirmed = log(Confirmed);
+64
+65          run;
+
+NOTE: There were 0 observations read from the data set LIBRARYY.DATASET.
+      WHERE ('Country/Region'n='Canada') and ('Province/State'n='Q');
+NOTE: The data set WORK.QUEBECCONFIRMED has 0 observations and 10 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+66
+67
+68         proc sgplot data=QuebecConfirmed;
+69           refline 1 1.5 2 / lineattrs=graphgridlines;
+70           highlow x=Date high=Confirmed low=Zero / type=bar
+71           group='Province/State'n
+72           groupdisplay=cluster lineattrs=(color=black);
+73           xaxis discreteorder=data display=(nolabel);
+74           yaxis label='Value (/ULN)' offsetmin=0;;
+75           run;
+NOTE: No observations in data set WORK.QUEBECCONFIRMED.
+NOTE: PROCEDURE SGPLOT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93         title 'Corona Cases in Quebec';
+94         footnote j=l 'Bar Chart on Discrete Axis';
+95
+96         ods graphics on /  /*Chart characteristics*/
+97               width=30 in
+98         	  height=30 in
+99               outputfmt=gif
+100              imagemap=on
+101              imagename="MyBoxplot"
+102              border=off;
+103
+104        proc sgplot data=libraryy.dataset;
+105          refline 1 1.5 2 / lineattrs=graphgridlines;
+106          highlow x=Date high=Confirmed low=Zero / type=bar
+107          group='Province/State'n
+108          groupdisplay=cluster lineattrs=(color=black);
+109          xaxis discreteorder=data display=(nolabel);
+110          yaxis label='Value (/ULN)' offsetmin=0;;
+111          run;
+NOTE: ODS Graphics is ON (width=30in, height=30in, format=GIF).
+NOTE: Listing image output written to ./ods_output/MyBoxplot.gif.
+NOTE: PROCEDURE SGPLOT used (Total process time):
+      real time           0.26 seconds
+      cpu time            0.25 seconds
+      
+
+112
+113        proc print data=libraryy.dataset label ;
+114
+115        var Date 'Province/State'n Confirmed;
+116        run;
+
+NOTE: There were 10 observations read from the data set LIBRARYY.DATASET.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+117
+118
+119        /*All cases in Canada confirmed cases*/
+120
+121        title 'Corona Cases in Canadas provinces';
+122        footnote j=l 'Bar Chart on Discrete Axis';
+123
+124        ods graphics on /  /*Chart characteristics*/
+125              width=10 in
+126        	  height=10 in
+127              outputfmt=gif
+128              imagemap=on
+129             imagename="MyBoxplot"
+130         ;
+131         * border=off;
+132
+133
+134        PROC SGPLOT data=libraryy.dataset;
+135         SERIES X = Date Y = Confirmed / LEGENDLABEL = 'Quebec'
+136         group='Province/State'n
+137         LINEATTRS = (THICKNESS = 2);
+138        XAXIS TYPE = TIME;
+139
+140        run;
+NOTE: ODS Graphics is ON (width=10in, height=10in, format=GIF).
+NOTE: Listing image output written to ./ods_output/MyBoxplot1.gif.
+NOTE: PROCEDURE SGPLOT used (Total process time):
+      real time           0.04 seconds
+      cpu time            0.04 seconds
+      
+
+141
+142
+143
+144
+145        title 'Corona Cases in Canadas provinces in log';
+146        footnote j=l 'Bar Chart on Dicrete Axis';
+147
+148        ods graphics on /  /*Chart characteristics*/
+149              width=10 in
+150        	  height=10 in
+151              outputfmt=gif
+152              imagemap=on
+153             imagename="MyBoxplot"
+154         ;
+155         * border=off;
+156
+157
+158        PROC SGPLOT data=libraryy.dataset;
+159         SERIES X = Date Y = logConfirmed / LEGENDLABEL = 'Quebec'
+160         group='Province/State'n
+161          LINEATTRS = (THICKNESS = 2);
+162        XAXIS TYPE = TIME;
+163
+164        run;
+NOTE: ODS Graphics is ON (width=10in, height=10in, format=GIF).
+NOTE: Listing image output written to ./ods_output/MyBoxplot2.gif.
+NOTE: PROCEDURE SGPLOT used (Total process time):
+      real time           0.03 seconds
+      cpu time            0.03 seconds
+      
+
+165
+166
+167
+168
+169
+170
