@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_first_case_by_province",
+  "source_file": "coronaSAS.sas",
+  "source_blob_sha": "929510b5804c77acdfc2c64ad029960bc82c17fd",
+  "source_commit": "bf0970f74f392dd3af37c62fbb9c6f97c30f6d7d",
+  "notes": "First-confirmed-case sections (PROC SORT, PROC SQL remerge, SGPLOT scatter) for the world and for Canadian provinces. Same inline-CSV substitution for the download; the steps themselves are unchanged."
+}

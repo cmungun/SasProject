@@ -1,0 +1,17 @@
+                                                 Corona Cases in Quebec         05:03 Wednesday, December 30, 2026     1
+
+                                    Obs          Date    Province/State    Confirmed
+
+                                      1    2020-03-01       Quebec              1
+                                      2    2020-03-02       Quebec              2
+                                      3    2020-03-03       Quebec              4
+                                      4    2020-03-04       Quebec              7
+                                      5    2020-03-05       Quebec             11
+                                      6    2020-03-01       Ontario             3
+                                      7    2020-03-02       Ontario             5
+                                      8    2020-03-03       Ontario             9
+                                      9    2020-03-04       Ontario            12
+                                     10    2020-03-05       Ontario            20
+
+
+Bar Chart on Discrete Axis
